@@ -239,7 +239,7 @@ LCDs, DSI displays; unchanged), **1024x600** (OLED 512x300 dots; a 7" 1024x600 p
 **1280x720** (OLED 640x360 dots; Touch Display 2 on the Pi 5, chosen by default on that panel).
 The size follows the **frame buffer**, which the firmware sets from config.txt before Circle starts:
 
-- Frame buffer 800x480 or 1024x600: the UI at that size, 1:1.
+- Frame buffer 800x480, 1024x600 or 1600x600: the UI at that size, 1:1.
 - Any other size (Pi 4): the 800x480 UI drawn 1:1 in the middle, black borders, no scaling (no blur). The log names the
   frame buffer's size and the EDID's preferred mode, so the config.txt line to fix it is clear.
 - Pi 5 on HDMI: the firmware sets the mode itself (1920x1080 measured on the Waveshare, `hdmi_cvt` ignored; docs/pi5.md
@@ -247,7 +247,7 @@ The size follows the **frame buffer**, which the firmware sets from config.txt b
   prefers 1024x600, else 800x480. A frame buffer of exactly 1024x600 or 800x480 is not scaled. [inferred: the Pi 5's
   answer to the EDID property is not yet seen on hardware.]
 - Touch Display 2 (a portrait panel turned, "Touch Display 2 on the Pi 5"): 1280x720, the whole panel. HDMI at any size never picks 1280x720 by itself.
-- **Override:** `res=800x480`, `res=1024x600`, `res=1280x720` or `res=auto` in `/.rytm/display.txt` (a line of its own, added by hand; kept
+- **Override:** `res=800x480`, `res=1024x600`, `res=1280x720`, `res=1600x600` or `res=auto` in `/.rytm/display.txt` (a line of its own, added by hand; kept
   when the engine rewrites the file) or in `cmdline.txt` (wins). Read once at boot, before LVGL starts: a change needs a
   reboot. A size that does not fit the frame buffer is refused (log line) and the choice is automatic. Example: a
   1024x600 frame buffer with `res=800x480` shows the 800x480 layout centred (bigger margins, the same pixel sizes).
@@ -266,6 +266,18 @@ disable_overscan=1
 display.txt is needed: the frame buffer is then 1024x600 and the UI follows. On the Pi 5 only `hdmi_force_hotplug=1`
 matters (it is in the `[pi5]` block already); if the EDID check does not pick 1024x600 there, put `res=1024x600` in
 cmdline.txt. Touch: the panel's USB touch to a USB-A port; the touch range is mapped to the whole screen (below).
+
+**A 1600x600 bar panel (Waveshare 9.3", expected; to be confirmed on the panel):** the 1024x600 layouts with 576 px more
+width (`TH->dx`): the roll, the pattern grid, the recorder's meters, the song's timeline and the waveforms take it. The
+faces, keys and touch targets keep their 1024x600 size. config.txt's `[pi4]` block as above with
+```
+hdmi_cvt=1600 600 60 6 0 0 0
+```
+(the mode Waveshare gives for the panel; `HDMI_RES=1600x600` for `make-sd-dual.sh`). Touch by USB, as the others.
+- Pi 4: 1:1. A full page is about a third more drawing than at 1024x600 (host render: SIDECAR home 41 against 32 ms, SEQ 41
+  against 30 ms, estimated for the Pi 4; not measured on one). It runs on core 0, not on the voices' cores.
+- Pi 5: 1:1 only if the firmware's own mode is 1600x600. If it is 1920x1080 as on the Waveshare LCDs, the UI is scaled
+  to it (the 1600x600 layout when the EDID prefers 1600x600, or with `res=1600x600`), and looks uneven at x1.2 x1.8.
 
 **Can the boot pick it up by itself?** Partly:
 - The engine does: whatever size the frame buffer is, 800x480 and 1024x600 get their own layout, anything else the

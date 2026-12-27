@@ -7,6 +7,7 @@
 #include "sidecar_splash.h"
 #include "display_hint.h"		// the Pi 5 at 640x480 without an EDID
 #include "sidecar_dot.h"		// the OLED theme's dot expansion (Flush)
+#include "ui_size.h"			// the sizes with a layout
 #include "dsi_rotate.h"			// a portrait DSI panel mounted landscape
 #include "log_repeat.h"			// LVGL's log: a repeated warning counted, not flooded
 #include "lvgl.h"
@@ -269,11 +270,12 @@ void CSidecarDisplay::ReadEdid (void)
 	m_nEdidH = H;
 	LOGNOTE ("EDID: %s preferred %ux%u (%u Hz)%s", Name[0] ? Name : "(no name)", W, H, nHz,
 		 W == m_nFbWidth && H == m_nFbHeight ? ", the frame buffer's size"
-		 : W == 1024 && H == 600 ? ": for 1024x600 set config.txt hdmi_cvt=1024 600 60 6 0 0 0 (docs/pi-display.md)" : "");
+		 : W == 1024 && H == 600 ? ": for 1024x600 set config.txt hdmi_cvt=1024 600 60 6 0 0 0 (docs/pi-display.md)"
+		 : W == 1600 && H == 600 ? ": for 1600x600 set config.txt hdmi_cvt=1600 600 60 6 0 0 0 (docs/pi-display.md)" : "");
 }
 
 // The UI's size and its place in the frame buffer: res= (SetUiSize) if it fits, else the frame buffer's size when it is
-// 800x480 or 1024x600 (two of the three layouts, sidecar_theme.h), else 800x480 centred 1:1 with black borders (no scaling:
+// 800x480, 1024x600 or 1600x600 (ui_size.h), else 800x480 centred 1:1 with black borders (no scaling:
 // no blur). Touch Display 2 (a portrait panel turned, 1280x720): the 1280x720 layout, res=1024x600 the wide one centred.
 // Pi 5 on scaled HDMI: ScaleSetup chose already (res= redoes it). A frame buffer smaller than 800x480: its own size.
 void CSidecarDisplay::ChooseUi (void)
@@ -295,7 +297,7 @@ void CSidecarDisplay::ChooseUi (void)
 	}
 	if (W == 0 || H == 0)
 	{
-		const boolean bExact = (FW == 800 && FH == 480) || (FW == 1024 && FH == 600);
+		const boolean bExact = uisize::native (FW, FH);
 		W = bExact || FW < 800 || FH < 480 ? FW : 800;
 		H = bExact || FW < 800 || FH < 480 ? FH : 480;
 		if (m_nDsiRot) W = FW, H = FH;			// Touch Display 2: its own layout, the whole panel
@@ -320,7 +322,7 @@ void CSidecarDisplay::ChooseUi (void)
 			delete [] pRow;
 		}
 	}
-	LOGNOTE ("UI %ux%u%s on the frame buffer's %ux%u%s (res=800x480|1024x600|1280x720 in /.rytm/display.txt or cmdline.txt)", W, H,
+	LOGNOTE ("UI %ux%u%s on the frame buffer's %ux%u%s (res=800x480|1024x600|1280x720|1600x600 in /.rytm/display.txt or cmdline.txt)", W, H,
 		 m_nOffX || m_nOffY ? " centred" : "", FW, FH, bReq ? ", res= given" : "");
 }
 
@@ -554,16 +556,15 @@ boolean CSidecarDisplay::OpenRp1Dsi (void)
 
 // The UI's size on the Pi 5: cmdline.txt's width= and height= if both are given (or res=, ChooseUi calls it again), else
 // when the frame buffer is bigger than 1024x600 the layout the panel suits: 1024x600 if the HDMI display's EDID prefers
-// 1024x600 (ReadEdid), else 800x480; else the frame buffer's. Never bigger than the frame buffer (no downscaling); equal
+// 1024x600 (or 1600x600: that one; ReadEdid), else 800x480; else the frame buffer's. Never bigger than the frame buffer (no downscaling); equal
 // to it: no scaling. Called again: the scaler redone (its buffers kept).
 void CSidecarDisplay::ScaleSetup (unsigned nWidth, unsigned nHeight)
 {
 	const unsigned FW = m_nFbWidth, FH = m_nFbHeight;
-	if (nWidth == 0 || nHeight == 0)			// a 1024x600 panel (its EDID) gets the 1024x600 layout
+	if (nWidth == 0 || nHeight == 0)			// a 1024x600 or 1600x600 panel (its EDID) gets its layout
 	{
-		boolean bBig = FW > 1024 || FH > 600, b1024 = m_nEdidW == 1024 && m_nEdidH == 600;
-		nWidth = bBig ? (b1024 ? 1024 : 800) : FW;
-		nHeight = bBig ? (b1024 ? 600 : 480) : FH;
+		if ((FW > 1024 || FH > 600) && !uisize::native (FW, FH)) uisize::for_panel (m_nEdidW, m_nEdidH, &nWidth, &nHeight);
+		else nWidth = FW, nHeight = FH;
 	}
 	if (nWidth > FW) nWidth = FW;
 	if (nHeight > FH) nHeight = FH;
@@ -582,7 +583,7 @@ void CSidecarDisplay::ScaleSetup (unsigned nWidth, unsigned nHeight)
 	m_nWidth = nWidth;
 	m_nHeight = nHeight;
 	m_bScaled = TRUE;
-	LOGNOTE ("UI %ux%u scaled to the frame buffer's %ux%u (x %u.%02u, y %u.%02u; res=800x480|1024x600|1280x720 sets the UI's size)",
+	LOGNOTE ("UI %ux%u scaled to the frame buffer's %ux%u (x %u.%02u, y %u.%02u; res=800x480|1024x600|1280x720|1600x600 sets the UI's size)",
 		 nWidth, nHeight, FW, FH, FW / nWidth, FW * 100 / nWidth % 100, FH / nHeight, FH * 100 / nHeight % 100);
 }
 #endif
@@ -644,10 +645,10 @@ boolean CSidecarDisplay::Initialize (void)
 	lv_tick_set_cb (H::Tick);
 	lv_log_register_print_cb (H::Log);
 
-	const unsigned nPixels = m_nWidth * 48;			// a 48-line band: 77 KB at 800 wide, 98 KB at 1024, 123 KB at 1280
+	const unsigned nPixels = m_nWidth * 48;			// a 48-line band: 77 KB at 800 wide, 98 KB at 1024, 123 KB at 1280, 154 KB at 1600
 	m_pBuffer = new (HEAP_DMA30) u16[nPixels];
 	if (!m_pBuffer) return FALSE;
-	m_pDotBuf = new (HEAP_DMA30) u16[m_nWidth * DotRows * SIDECAR_DOT];	// 51 KB at 800 wide, 66 KB at 1024, 82 KB at 1280
+	m_pDotBuf = new (HEAP_DMA30) u16[m_nWidth * DotRows * SIDECAR_DOT];	// 51 KB at 800 wide, 66 KB at 1024, 82 KB at 1280, 102 KB at 1600
 	if (!m_pDotBuf) return FALSE;
 
 	lv_display_t *pDisplay = lv_display_create (m_nWidth, m_nHeight);

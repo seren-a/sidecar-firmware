@@ -5,9 +5,12 @@
 # seq/pattern.cpp and poly.cpp (its chord table) are compiled here, the rest of core left out by the linker
 # (-dead_strip). poly.cpp needs the engines' headers: ENG (make -C core engines, once; from a worktree point ENG at the
 # main checkout's core/build/engines).
+comma := ,
 B    ?= ../../circle/build
 LVGL ?= $(B)/lvgl-src
 unexport SHOT_NOFRAMES		# only `make bounds` sets it, per call
+# the linker drops what nothing uses: ld64's flag on macOS, GNU ld's elsewhere
+GCS  := $(if $(filter Darwin,$(shell uname -s)),-Wl$(comma)-dead_strip,-Wl$(comma)--gc-sections -lm)
 LVCONF ?= $(B)/circle-engine/addon/lvgl/lv_conf.h
 CORE ?= ../../../core
 ENG  ?= $(CORE)/build/engines
@@ -16,7 +19,7 @@ OBJ  := $(patsubst $(LVGL)/%.c,obj/%.o,$(SRC))
 CFLAGS = -O1 -w -I obj -I $(LVGL) -DLV_CONF_INCLUDE_SIMPLE
 SEQFLAGS = -std=c++17 -O1 -Wall -Wno-unused-function -DCORE_POLY=1 -DCORE_MSAMP=1 -DTEST -I$(CORE) -I$(CORE)/host \
 	   -I$(CORE)/../teensy/libraries/RytmPlugins/src -I$(CORE)/../sdk -I$(ENG)/Plaits -I$(ENG)/Juno -I$(ENG)/DaisySP \
-	   -I$(ENG)/Sampler -I obj -I $(LVGL) -DLV_CONF_INCLUDE_SIMPLE
+	   -I$(ENG)/Sampler -I obj -I $(LVGL) -DLV_CONF_INCLUDE_SIMPLE -ffunction-sections -fdata-sections
 UI_C := ../sidecar_ui.c ../sidecar_theme.c ../sidecar_dot.c ../sidecar_dotfont.c ../sidecar_wordmark.c ../sidecar_seqed.c \
 	../sidecar_rytmpat.c ../rytm_pattern.c ../sidecar_wgview.c ../sidecar_voice.c ../sidecar_insfx.c ../sidecar_mfx.c ../sidecar_morph.c ../sidecar_loop.c ../sidecar_xy.c ../sidecar_song.c ../sidecar_rec.c \
 	../sidecar_scope.c ../sidecar_spectrum.c ../sidecar_status.c ../sidecar_project.c ../sidecar_chop.c ../sidecar_sedit.c ../sidecar_preset.c ../touch_cal.c rytm_fake.c
@@ -57,6 +60,7 @@ shots-all: shot
 	$(MAKE) shot.png SIZE=800x480
 	$(MAKE) shot.png SIZE=1024x600
 	$(MAKE) shot.png SIZE=1280x720
+	$(MAKE) shot.png SIZE=1600x600
 # shots-a4/: an A4 the box in use (./shot a4): its word and its T1..T4 on the splash, HOME, STATUS, REC, SCOPE, INSERT FX, Sound
 shots-a4: shot
 	@rm -rf obj/shots-a4; mkdir -p obj/shots-a4 shots-a4
@@ -68,11 +72,12 @@ shots-a4: shot
 # only the .bounds files (run ./shot without it to keep the frames).
 LOOKS := plain hc hcg viper grid
 bounds: shot
-	@rm -rf obj/bounds-800 obj/bounds-1024 obj/bounds-1280; mkdir -p obj/bounds-800 obj/bounds-1024 obj/bounds-1280
+	@rm -rf obj/bounds-800 obj/bounds-1024 obj/bounds-1280 obj/bounds-1600; mkdir -p obj/bounds-800 obj/bounds-1024 obj/bounds-1280 obj/bounds-1600
 	@for look in $(LOOKS); do \
 		SHOT_NOFRAMES=1 ./shot obj/bounds-800 800x480 $$look >/dev/null || exit 1; \
 		SHOT_NOFRAMES=1 ./shot obj/bounds-1024 1024x600 $$look >/dev/null || exit 1; \
 		SHOT_NOFRAMES=1 ./shot obj/bounds-1280 1280x720 $$look >/dev/null || exit 1; \
+		SHOT_NOFRAMES=1 ./shot obj/bounds-1600 1600x600 $$look >/dev/null || exit 1; \
 	done
 	python3 check_bounds.py obj/bounds-1024 obj/bounds-1280
 # splash.png (OLED, the default) and splash-sidecar.png: the boot screen (sidecar_splash.c), no LVGL
@@ -114,11 +119,11 @@ obj/test_allow_sha.o: ../remote/rmt_sha256.c $(wildcard ../remote/*.h)
 obj/spec_fake.o: spec_fake.cpp ../../engine/specview.h ../../engine/spectrum.h ../sidecar_spectrum.h
 	$(CXX) -std=c++17 -O1 -Wall -c $< -o $@
 shot: obj/shot.o $(SPEC_O) $(UI_O) $(FONT_O) $(SEQ_O) $(OBJ) $(ALLOW_O)
-	@$(CXX) -o $@ obj/shot.o $(SPEC_O) $(UI_O) $(FONT_O) $(SEQ_O) $(OBJ) $(ALLOW_O) -lz -Wl,-dead_strip
+	@$(CXX) -o $@ obj/shot.o $(SPEC_O) $(UI_O) $(FONT_O) $(SEQ_O) $(OBJ) $(ALLOW_O) -lz $(GCS)
 obj/shot.o: shot.c $(UI_H) obj/lv_conf.h
 	$(CC) $(CFLAGS) -c $< -o $@
 obj/ui-%.o: ../%.c $(UI_H) obj/lv_conf.h
-	$(CC) $(CFLAGS) -Wall -Wno-unused-function -c $< -o $@
+	$(CC) $(CFLAGS) -include host_compat.h -Wall -Wno-unused-function -c $< -o $@
 obj/ui-%.o: %.c $(UI_H) obj/lv_conf.h
 	$(CC) $(CFLAGS) -Wall -c $< -o $@
 obj/ui-sidecar_arb%.o: ../fonts/sidecar_arb%.c obj/lv_conf.h

@@ -58,7 +58,7 @@ static void draw_gran (lv_layer_t *l, const lv_area_t *c, int w, int h)
 	{
 		int i = x * v->ncols / w;
 		float mx = v->wmx[i], mn = v->wmn[i];
-		if (TH->big && i + 1 < v->ncols)		// 1280x720: more dots than columns, no steps between them
+		if ((TH->big || sidecar_theme_ultra ()) && i + 1 < v->ncols)		// 1280x720: more dots than columns, no steps between them
 		{
 			const float f = (float) (x * v->ncols % w) / (float) w;
 			mx += (v->wmx[i + 1] - mx) * f, mn += (v->wmn[i + 1] - mn) * f;

@@ -173,7 +173,7 @@ static void area_draw (lv_event_t *e)
 		if (i >= n) break;
 		if (v->cursor >= 0 && (i == v->cursor || i == (v->cursor + 1) % SSC_COLS)) { pa = -1; continue; }	// the sweep's gap
 		long hi = (long) v->hi[i] * g, lo = (long) v->lo[i] * g;
-		if (TH->big && i + 1 < n)			// 1280x720: more pixels than columns, the steps between them drawn as a slope
+		if ((TH->big || sidecar_theme_ultra ()) && i + 1 < n)			// 1280x720: more pixels than columns, the steps between them drawn as a slope
 		{
 			const int f = ((x - 1) * SSC_COLS * 16 / (w - 2)) & 15;
 			hi += ((long) v->hi[i + 1] * g - hi) * f / 16;

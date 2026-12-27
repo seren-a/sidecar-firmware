@@ -2,6 +2,7 @@
 // interrupt, its USB MIDI read-only), the network (Circle's scheduler; the TCP link to rytm-emu, tcp_link.h, with
 // link=tcp), the console, the stats, the clean stop before a reboot; without a Rytm, the self-test transport
 // (selftest.h). Cores 1-3: cores.cpp.
+#include "../ui/ui_size.h"
 #include "kernel.h"
 #include "idlewait.h"
 #include "sdgrow.h"		// the first boot's grow of the SD image
@@ -487,7 +488,7 @@ boolean CKernel::Initialize (void)
 	if (m_pDisplay != 0)
 	{
 		BootStep (8);
-		LoadDisplayRes (bCard);			// res=: the UI's size (800x480 / 1024x600 / 1280x720), before LVGL starts
+		LoadDisplayRes (bCard);			// res=: the UI's size (800x480 / 1024x600 / 1280x720 / 1600x600), before LVGL starts
 		m_pDisplay->SetUiSize (m_nResW, m_nResH);
 		if (m_pDisplay->Initialize ())
 		{
@@ -1573,7 +1574,7 @@ boolean CKernel::Core0Command (const char *pCmd, void *pParam)
 	return pThis->m_pSidecar != 0 && pThis->m_pSidecar->Command (pCmd);
 }
 
-// res= in /.rytm/display.txt or cmdline.txt (cmdline wins): "800x480", "1024x600" or "1280x720" fixes the UI's size, "auto" (or
+// res= in /.rytm/display.txt or cmdline.txt (cmdline wins): "800x480", "1024x600", "1280x720" or "1600x600" (ui_size.h) fixes the UI's size, "auto" (or
 // none) lets the display choose (the frame buffer's size if it is one of them, else 800x480 centred; docs/pi-display.md
 // "Screen sizes"). Read once, before the display's Initialize; a change takes a reboot. Kept when display.txt is written.
 void CKernel::LoadDisplayRes (boolean bCard)
@@ -1599,9 +1600,9 @@ void CKernel::LoadDisplayRes (boolean bCard)
 		unsigned w = 0, h = 0;
 		while (*p >= '0' && *p <= '9') w = w * 10 + (unsigned) (*p++ - '0');
 		if (*p == 'x' || *p == 'X') for (p++; *p >= '0' && *p <= '9'; p++) h = h * 10 + (unsigned) (*p - '0');
-		if ((w == 800 && h == 480) || (w == 1024 && h == 600) || (w == 1280 && h == 720)) { rW = w; rH = h; }
+		if (uisize::known (w, h)) { rW = w; rH = h; }
 		else if (strncmp (p, "auto", 4) == 0) rW = rH = 0;
-		else m_Logger.Write (From, LogWarning, "display: res= in %s: 800x480, 1024x600, 1280x720 or auto", pFrom);
+		else m_Logger.Write (From, LogWarning, "display: res= in %s: " UISIZE_NAMES " or auto", pFrom);
 	};
 	const char *ps = strstr (Text, "\nres=");
 	ps = strncmp (Text, "res=", 4) == 0 ? Text + 4 : ps ? ps + 5 : 0;

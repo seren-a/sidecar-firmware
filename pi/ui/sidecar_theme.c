@@ -221,13 +221,14 @@ static const sidecar_theme_t kGrid = {
 const sidecar_theme_t *g_Theme = &kOled;
 th_fit_fn th_fit_report;
 static sidecar_theme_t s_Cur;				// the table now: the theme's, sized for the screen
-static int s_bWide, s_bBig, s_nContrast;
+static int s_bWide, s_bBig, s_bUltra, s_nContrast;
 
 const sidecar_theme_t *sidecar_theme_get (int id)
 {
 	return id == THEME_SIDECAR ? &kSidecar : id == THEME_GRID ? &kGrid : &kOled;
 }
-void sidecar_theme_screen (int pw, int ph) { s_bWide = pw >= 1024 && ph >= 600; s_bBig = pw >= 1280 && ph >= 720; }
+void sidecar_theme_screen (int pw, int ph) { s_bWide = pw >= 1024 && ph >= 600; s_bBig = pw >= 1280 && ph >= 720; s_bUltra = !s_bBig && pw >= 1600 && ph >= 600; }
+int sidecar_theme_ultra (void) { return s_bUltra; }
 int sidecar_theme_wide (void) { return s_bWide; }
 void sidecar_theme_contrast (int hc) { s_nContrast = hc >= 1 && hc <= 3 ? hc : 0; }
 int sidecar_theme_get_contrast (void) { return s_nContrast; }
@@ -380,7 +381,7 @@ void sidecar_theme_set (int id)
 	}
 	if (s_bWide)						// 1024x600: the dots / pixels it has
 	{
-		s_Cur.w = (s_bBig ? 1280 : 1024) / s_Cur.dot;
+		s_Cur.w = (s_bUltra ? 1600 : s_bBig ? 1280 : 1024) / s_Cur.dot;	// 1600x600: the 1024x600 layouts, 576 px wider (TH->dx)
 		s_Cur.h = (s_bBig ? 720 : 600) / s_Cur.dot;
 	}
 	if (s_bBig)						// 1280x720: the base layout in LU, the keys with it (the faces are the set above)

@@ -87,7 +87,8 @@ const sidecar_theme_t *sidecar_theme_get (int id);	// the 800x480 table
 // or more the wide ones (TH->w, h, dx, dy), anything else the 800x480 ones. The pages place what grows from TH->dx / dy
 // (docs/UI-THEMES.md "Sizes").
 void sidecar_theme_screen (int phys_w, int phys_h);
-int sidecar_theme_wide (void);			// 1: the 1024x600 layouts or bigger
+int sidecar_theme_ultra (void);			// 1: a 1600x600 bar panel: the 1024x600 layouts with the extra width in TH->dx
+int sidecar_theme_wide (void);			// 1: the 1024x600 layouts or bigger (1600x600 too)
 // A layout size, in the theme's pixels: n, or n x 5/4 at 1280x720. The whole base layout is written in these, so it comes
 // out at 500x300 dots / 1000x600 px there, drawn at the real pixels with bigger faces and keys, and TH->dx, dy is the room
 // left on top. Not a scale of the picture: a line stays one dot wide, a grid stays in whole dots.

@@ -38,7 +38,7 @@
 #include <string.h>
 #include <time.h>
 
-#define WMAX 1280
+#define WMAX 1600
 #define HMAX 720
 static int W = 800, H = 480;			// the screen (./shot OUTDIR 1024x600: the wide layouts)
 static uint16_t s_Fb[WMAX * HMAX];
@@ -4340,7 +4340,7 @@ int main (int argc, char **argv)
 	for (int i = 1; i < argc; i++)				// a screen size anywhere on the line: 1024x600
 		if (sscanf (argv[i], "%dx%d", &W, &H) == 2)
 		{
-			if (W < 320 || H < 240 || W > WMAX || H > HMAX) { fprintf (stderr, "shot: %dx%d: 320x240 .. 1280x720\n", W, H); return 2; }
+			if (W < 320 || H < 240 || W > WMAX || H > HMAX) { fprintf (stderr, "shot: %dx%d: 320x240 .. 1600x720\n", W, H); return 2; }
 			for (int k = i; k + 1 < argc; k++) argv[k] = argv[k + 1];
 			argc--;
 			break;

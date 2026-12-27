@@ -53,7 +53,7 @@ static void scope_draw (lv_event_t *e)
 	{
 		int i = x * s_V.ncols / sw;
 		int smx = s_V.smax[i], smn = s_V.smin[i];
-		if (TH->big && i + 1 < s_V.ncols)		// 1280x720: more dots than columns, no steps between them
+		if ((TH->big || sidecar_theme_ultra ()) && i + 1 < s_V.ncols)		// 1280x720: more dots than columns, no steps between them
 		{
 			const int f = x * s_V.ncols % sw;
 			smx += (s_V.smax[i + 1] - smx) * f / sw, smn += (s_V.smin[i + 1] - smn) * f / sw;
