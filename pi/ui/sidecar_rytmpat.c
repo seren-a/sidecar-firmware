@@ -80,7 +80,7 @@ static lv_obj_t *s_Page, *s_Grid, *s_Names, *s_Ruler, *s_Locks, *s_Head, *s_Info
 static lv_obj_t *s_PageM;
 static rytm_pattern_t s_P;
 static int s_Index = -1, s_Pg, s_Track, s_Step = -1, s_Play = -1, s_Stale;
-static char s_Project[32], s_Kit[32], s_From[64];
+static char s_Project[32], s_Kit[32], s_From[64], s_Away[64];
 static void (*s_Back) (void);
 
 static int nsteps (void) { return s_Pg == 4 ? 64 : 16; }
@@ -405,9 +405,10 @@ static void header (void)
 		lv_snprintf (b, sizeof b, "%s%s", nm, rest);
 	}
 	th_label_set (s_Info, b);
-	lv_snprintf (b, sizeof b, "READ ONLY%s%s", s_From[0] ? "  /  " : "", s_From);
+	const char *from = s_Away[0] ? s_Away : s_From;
+	lv_snprintf (b, sizeof b, "READ ONLY%s%s", !from[0] ? "" : s_Away[0] ? " / " : "  /  ", from);	// away: the longest, it just fits at 800x480
 	th_label_set (s_Where, b);
-	th_label_color (s_Where, s_Stale ? TH->warn : (oled () ? 0x8A5A10 : TH->lock));
+	th_label_color (s_Where, s_Away[0] ? TH->bad : s_Stale ? TH->warn : (oled () ? 0x8A5A10 : TH->lock));
 }
 
 static void copy (char *d, const char *s, int cap)
@@ -422,6 +423,13 @@ void sidecar_rytmpat_where (const char *where, int stale)
 	if (!strcmp (s_From, where ? where : "") && s_Stale == !!stale) return;	// called often: a label change only
 	copy (s_From, where, sizeof s_From);
 	s_Stale = !!stale;
+	header ();
+}
+
+void sidecar_rytmpat_away (const char *msg)
+{
+	if (!strcmp (s_Away, msg ? msg : "")) return;
+	copy (s_Away, msg, sizeof s_Away);
 	header ();
 }
 

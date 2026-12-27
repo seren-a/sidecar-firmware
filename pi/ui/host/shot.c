@@ -291,6 +291,21 @@ static void fit_walk (lv_obj_t *o)
 	uint32_t n = lv_obj_get_child_count (o);
 	for (uint32_t i = 0; i < n; i++) fit_walk (lv_obj_get_child (o, (int32_t) i));
 }
+static void notice_end (lv_obj_t *o, const char *needle, int *pN, int *pEnd)	// the shown labels with needle: how many, the right end of the text
+{
+	if (lv_obj_has_flag (o, LV_OBJ_FLAG_HIDDEN)) return;
+	if (lv_obj_check_type (o, &lv_label_class) && strstr (lv_label_get_text (o), needle))
+	{
+		lv_area_t a;
+		lv_point_t t;
+		lv_obj_get_coords (o, &a);
+		lv_text_get_size (&t, lv_label_get_text (o), lv_obj_get_style_text_font (o, 0), lv_obj_get_style_text_letter_space (o, 0), 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+		(*pN)++;
+		*pEnd = a.x1 + t.x;
+	}
+	for (uint32_t i = 0; i < lv_obj_get_child_count (o); i++) notice_end (lv_obj_get_child (o, i), needle, pN, pEnd);
+}
+
 static int text_shown (lv_obj_t *o, const char *needle)	// a shown label under o has needle in its text
 {
 	if (lv_obj_has_flag (o, LV_OBJ_FLAG_HIDDEN)) return 0;
@@ -3329,6 +3344,16 @@ static void theme_run (int style, const char *pre)
 	// F2: a mirror page (VOICE) while the Rytm is not connected says it shows the last it had
 	s_St.rytm = 0; sidecar_ui_status (&s_St);
 	sidecar_ui_show (8); run (40); shot ("voice-no-rytm"); alert_bars (17);	// (after the link banner; the header's "No Rytm link")
+	// PAT says it in its own status line, left of the page keys (the banner lay over them)
+	sidecar_ui_show (5); run (40); shot ("rytm-no-rytm");
+	{
+		const char *msg = style == THEME_OLED ? "SHOWING LAST" : "not connected: showing the last";
+		int n = 0, end = 0;
+		notice_end (lv_screen_active (), msg, &n, &end);
+		notice_end (lv_layer_top (), msg, &n, &end);
+		EXPECT (n == 1);
+		if (style != THEME_OLED) EXPECT (end > 0 && end <= LU (404) + DX);
+	}
 	s_St.rytm = 1; sidecar_ui_status (&s_St);
 	sidecar_ui_show (0); run (2);
 	// N3: the Rytm's UP held alone - the UP + T map over the screen, gone at the release

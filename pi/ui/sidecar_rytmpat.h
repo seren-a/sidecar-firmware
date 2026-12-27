@@ -17,6 +17,7 @@ int sidecar_rytmpat_shown (void);			// the page is open (the engine fetches the 
 // where the data is from, without new data ("fetching...", "3 s ago"); stale: the shown pattern may be old (a fetch
 // pending or lost): the text in the warning colour
 void sidecar_rytmpat_where (const char *where, int stale);
+void sidecar_rytmpat_away (const char *msg);	// the Rytm is not connected: msg in the status line instead of where; 0: it is
 // p: copied. project/kit/where: header texts ("SHARED SET", "BREAKS", "SysEx dump 12 s ago"); index: 0..127, -1
 void sidecar_rytmpat_set (const rytm_pattern_t *p, int index, const char *project, const char *kit, const char *where);
 void sidecar_rytmpat_playhead (int step);		// the Rytm's step, -1 stopped
