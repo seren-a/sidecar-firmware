@@ -612,7 +612,9 @@ static void stale_view (void)		// F2: the banner on a mirror page while the Rytm
 {
 	if (!s_Stale) return;
 	int on = s_bHaveSt && !s_St.rytm && (s_nPage == PG_VOICE || s_nPage == PG_INS || s_nPage == PG_RYTM);
-	if (on) lv_obj_remove_flag (s_Stale, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag (s_Stale, LV_OBJ_FLAG_HIDDEN);
+	const int pat = s_nPage == PG_RYTM && !oled ();		// its page keys are where the banner goes: its status line says it
+	sidecar_rytmpat_away (on && pat ? lv_label_get_text (s_Stale) : 0);
+	if (on && !pat) lv_obj_remove_flag (s_Stale, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag (s_Stale, LV_OBJ_FLAG_HIDDEN);
 }
 
 static void voice_view (void)		// the machine and drone controls for s_nVoice, from the last state given
